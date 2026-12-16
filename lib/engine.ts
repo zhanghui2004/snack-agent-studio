@@ -237,7 +237,8 @@ export async function runAgent(userInput: string, options: RunOptions = {}): Pro
         } else output = await executeLocalTool(step.capability, ctx);
       }
       else {
-        const skill = skillMap.get(step.capability)!;
+        const skill = skillMap.get(step.capability);
+        if (!skill) throw new Error(`Skill 配置不存在：${step.capability}`);
         validateSchema(input, skill.inputSchema, `$${skill.id} input`);
         const experiment = experiments.find(item => item.enabled && item.skillId === skill.id);
         const useVariant = Boolean(experiment && Math.random() * 100 < experiment.trafficPercent);

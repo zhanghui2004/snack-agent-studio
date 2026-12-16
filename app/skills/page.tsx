@@ -44,9 +44,15 @@ export default function SkillsPage() {
 
   async function test() {
     if (!skill) return;
-    setTesting(true); setTestResult(null);
-    const response = await fetch("/api/skills/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ skill, input: testInput }) });
-    setTestResult(await response.json()); setTesting(false);
+    setTesting(true); setTestResult(null); setError("");
+    try {
+      const response = await fetch("/api/skills/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ skill, input: testInput }) });
+      setTestResult(await response.json());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setTesting(false);
+    }
   }
 
   async function viewFile() {
@@ -59,22 +65,33 @@ export default function SkillsPage() {
 
   async function create() {
     setCreating(true); setError("");
-    const response = await fetch("/api/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) });
-    const data = await response.json();
-    if (!response.ok) { setError(data.error || "创建失败"); setCreating(false); return; }
-    const next = [...skills, data.skill];
-    setSkills(next); setSelected(next.length - 1); setDraft(emptySkill()); setShowCreate(false); setCreating(false);
-    setSaved(`已创建 $${data.skill.id}`); setTimeout(() => setSaved(""), 3000);
+    try {
+      const response = await fetch("/api/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) });
+      const data = await response.json();
+      if (!response.ok) { setError(data.error || "创建失败"); return; }
+      const next = [...skills, data.skill];
+      setSkills(next); setSelected(next.length - 1); setDraft(emptySkill()); setShowCreate(false);
+      setSaved(`已创建 $${data.skill.id}`); setTimeout(() => setSaved(""), 3000);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setCreating(false);
+    }
   }
 
   async function generateDraft() {
     if (!createRequest.trim()) { setError("请先描述希望创建的 Skill"); return; }
     setGenerating(true); setError("");
-    const response = await fetch("/api/skills/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request: createRequest }) });
-    const data = await response.json();
-    if (!response.ok) setError(data.error || "Create Skill 生成失败");
-    else setDraft(data.skill);
-    setGenerating(false);
+    try {
+      const response = await fetch("/api/skills/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request: createRequest }) });
+      const data = await response.json();
+      if (!response.ok) setError(data.error || "Create Skill 生成失败");
+      else setDraft(data.skill);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setGenerating(false);
+    }
   }
 
   return <div className="shell"><Header/><main className="page">

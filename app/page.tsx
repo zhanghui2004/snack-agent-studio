@@ -22,7 +22,31 @@ export default function Home() {
     catch(e){ setError(e instanceof Error ? e.message : String(e)); } finally { setLoading(false); }
   }
   async function handoff(){const r=await fetch("/api/handoff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId,input,reason:result?.handoff?.reason||error,trace:result?.executionTrace||failedTrace})});if(r.ok)setHandoffSent(true)}
-  async function explain(){if(!result)return;setExplaining(true);const r=await fetch("/api/explain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"agent",payload:{userInput:result.userInput,plan:result.plan,executionTrace:result.executionTrace.map(x=>({capability:x.capability,type:x.type,status:x.status,attempts:x.attempts,durationMs:x.durationMs,input:x.input,output:x.output})),finalReply:result.finalReply,risk:result.risk}})});setExplanation(await r.json());setExplaining(false)}
+  async function explain() {
+    if (!result) return;
+    setExplaining(true);
+    try {
+      const response = await fetch("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "agent",
+          payload: {
+            userInput: result.userInput,
+            plan: result.plan,
+            executionTrace: result.executionTrace.map(x => ({ capability: x.capability, type: x.type, status: x.status, attempts: x.attempts, durationMs: x.durationMs, input: x.input, output: x.output })),
+            finalReply: result.finalReply,
+            risk: result.risk
+          }
+        })
+      });
+      setExplanation(await response.json());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setExplaining(false);
+    }
+  }
   async function submitRating(score:number){const qaPairs=messages.reduce<Array<{question:string;answer:string}>>((pairs,message)=>{if(message.role==="user")return[...pairs,{question:message.content,answer:""}];const last=pairs.at(-1);if(last&&!last.answer)last.answer=message.content;return pairs},[]).filter(pair=>pair.question&&pair.answer);const r=await fetch("/api/ratings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({score,feedback:"",sessionId,requestId:result?.requestId,source:"agent",messages,qaPairs})});if(r.ok){setRatingDone(true);setRatingVisible(false)}}
   return <div className="shell"><Header mode={result?.mode || status?.ai?.mode}/><main className="page">
     <div className="hero-row"><div><div className="eyebrow">Agent workspace</div><h1>把每一次客服回答，<br/>变成可检查的执行过程。</h1><p className="sub">输入客户问题，Planner 会组合已启用的 Skill 与 Tool，并完整记录每一步。</p></div><div className="hero-meta"><span className="pill">{status?.skills?.length ?? 5} Skills</span><span className="pill">{status?.tools?.length ?? 4} Tools</span><span className="pill">全链路 Trace</span></div></div>
