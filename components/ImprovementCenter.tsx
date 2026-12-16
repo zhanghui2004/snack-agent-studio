@@ -5,7 +5,18 @@ import { useEffect, useState } from "react";
 export default function ImprovementCenter() {
   const [data, setData] = useState<any>(null); const [draft, setDraft] = useState<any>(null); const [busy, setBusy] = useState(false);
   useEffect(() => { fetch("/api/improvement-suggestions").then(response => response.json()).then(setData); }, []);
-  async function generatePrompt() { setBusy(true); const response = await fetch("/api/improvement-suggestions/generate-prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ focus: data?.summary }) }); const json = await response.json(); setDraft(json.suggestion || json); setBusy(false); }
+  async function generatePrompt() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/improvement-suggestions/generate-prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ focus: data?.summary }) });
+      const json = await response.json();
+      setDraft(json.suggestion || json);
+    } catch (error) {
+      setDraft({ error: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
   if (!data) return <div className="empty" style={{minHeight: 220}}>正在分析 Bad Case、低分评分和标注数据…</div>;
   return <>
     <div className="improvement-summary"><div><span>Bad Case</span><strong>{data.summary.badCases}</strong></div><div><span>低分服务</span><strong>{data.summary.lowRatings}</strong></div><div><span>待处理标注</span><strong>{data.summary.pendingAnnotations}</strong></div></div>

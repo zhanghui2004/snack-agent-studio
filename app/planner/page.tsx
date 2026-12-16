@@ -31,12 +31,28 @@ export default function PlannerPage() {
   async function test() {
     if (!planner || !testInput.trim()) return;
     setTesting(true); setError(""); setTestPlan(null);
-    const response = await fetch("/api/planner/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planner, input: testInput }) });
-    const data = await response.json();
-    if (!response.ok) setError(data.error || "Planner 测试失败"); else setTestPlan(data.plan);
-    setTesting(false);
+    try {
+      const response = await fetch("/api/planner/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planner, input: testInput }) });
+      const data = await response.json();
+      if (!response.ok) setError(data.error || "Planner 测试失败"); else setTestPlan(data.plan);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setTesting(false);
+    }
   }
-  async function explain(){if(!planner)return;setExplaining(true);const response=await fetch("/api/explain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"planner",payload:{planner,plan:testPlan,decisionTrace:testPlan?.decisionTrace}})});setExplanation(await response.json());setExplaining(false)}
+  async function explain() {
+    if (!planner) return;
+    setExplaining(true);
+    try {
+      const response = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "planner", payload: { planner, plan: testPlan, decisionTrace: testPlan?.decisionTrace } }) });
+      setExplanation(await response.json());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setExplaining(false);
+    }
+  }
 
   return <div className="shell"><Header/><main className="page">
     <div className="hero-row"><div><div className="eyebrow">Plan designer</div><h1>Planner 管理中心</h1><p className="sub">设计 Agent 如何选择 Skill 与 Tool，并在执行前校验安全规则。</p></div>{planner && <div className="hero-meta"><span className="pill">{planner.requiredSkills.length} 必经 Skills</span><span className="pill">{planner.baseTools.length + planner.priceTools.length} 规则 Tools</span><span className="pill">JSON Plan</span></div>}</div>
@@ -49,7 +65,7 @@ export default function PlannerPage() {
         <div className="actions"><span className="save-note">{saved}</span><button className="primary" onClick={save}>保存 Planner</button></div>
       </section>
       <div style={{display:"grid",gap:18,alignContent:"start"}}>{explanation&&<section className="card explanation-panel"><div className="panel-title">Planner 解释说明</div><p className="explanation-summary">{explanation.summary||explanation.error}</p>{explanation.sections?.map((s:any,i:number)=><div key={i}><h4>{s.title}</h4><p>{s.content}</p></div>)}</section>}<section className="card planner-test"><div className="panel-title">计划预览</div><div className="panel-kicker">使用当前未保存配置调用真实 Planner</div><textarea value={testInput} onChange={event => setTestInput(event.target.value)}/><button className="primary" disabled={testing} onClick={test}>{testing ? "正在规划…" : "生成测试计划"}</button></section>
-        <section className="card"><div className="panel-head"><div><div className="panel-title">Plan 与决策过程</div><div className="panel-kicker">展示可审计依据，不展示隐藏思维链</div></div></div>{testPlan ? <div className="plan"><div className="plan-summary">{testPlan.reasoning}</div><div className="decision-flow">{testPlan.decisionTrace.map((event,index)=><div className="decision-event" key={`${event.stage}-${index}`}><span>{index+1}</span><div><strong>{event.title}</strong><p>{event.detail}</p>{event.data&&<pre>{JSON.stringify(event.data,null,2)}</pre>}</div></div>)}</div>{testPlan.steps.map((step,index) => <div className="step" key={step.id}><div className="step-num">{index + 1}</div><div><div className="step-name">{step.type === "skill" ? "$" : ""}{step.capability}</div><div className="step-purpose">{step.purpose}</div></div><span className={`type ${step.type}`}>{step.type}</span></div>)}</div> : <div className="empty" style={{minHeight:240}}><p>输入问题后生成计划预览</p></div>}</section>
+        <section className="card"><div className="panel-head"><div><div className="panel-title">Plan 与决策过程</div><div className="panel-kicker">展示可审计依据，不展示隐藏思维链</div></div></div>{testPlan ? <div className="plan"><div className="plan-summary">{testPlan.reasoning}</div><div className="decision-flow">{(testPlan.decisionTrace || []).map((event,index)=><div className="decision-event" key={`${event.stage}-${index}`}><span>{index+1}</span><div><strong>{event.title}</strong><p>{event.detail}</p>{event.data&&<pre>{JSON.stringify(event.data,null,2)}</pre>}</div></div>)}</div>{testPlan.steps.map((step,index) => <div className="step" key={step.id}><div className="step-num">{index + 1}</div><div><div className="step-name">{step.type === "skill" ? "$" : ""}{step.capability}</div><div className="step-purpose">{step.purpose}</div></div><span className={`type ${step.type}`}>{step.type}</span></div>)}</div> : <div className="empty" style={{minHeight:240}}><p>输入问题后生成计划预览</p></div>}</section>
       </div>
     </div> : <div className="card empty">正在加载 Planner 配置…</div>}
   </main></div>;

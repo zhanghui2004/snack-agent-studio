@@ -72,8 +72,12 @@ export default function OpsPage() {
   const [evalView, setEvalView] = useState<"runs" | "bad">("runs");
 
   async function load() {
-    const [m, v, e, x, s, r] = await Promise.all([fetch("/api/metrics").then(r => r.json()), fetch("/api/versions").then(r => r.json()), fetch("/api/evaluations").then(r => r.json()), fetch("/api/experiments").then(r => r.json()), fetch("/api/skills").then(r => r.json()), fetch("/api/ratings").then(r => r.json())]);
-    setMetrics(m); setVersions(v); setCases(e.cases); setResults(e.results); setExperiments(x); setSkills(s); setRatings(r.ratings || []); setRatingSummary(r.summary);
+    try {
+      const [m, v, e, x, s, r] = await Promise.all([fetch("/api/metrics").then(r => r.json()), fetch("/api/versions").then(r => r.json()), fetch("/api/evaluations").then(r => r.json()), fetch("/api/experiments").then(r => r.json()), fetch("/api/skills").then(r => r.json()), fetch("/api/ratings").then(r => r.json())]);
+      setMetrics(m); setVersions(v); setCases(e.cases || []); setResults(e.results || []); setExperiments(x); setSkills(s); setRatings(r.ratings || []); setRatingSummary(r.summary);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
   }
   useEffect(() => { void load(); }, []);
 
@@ -143,7 +147,7 @@ export default function OpsPage() {
             <div><label>期望答案</label><p>{expectedAnswer(item)}</p></div>
             <div><label>评测维度</label><div className="eval-dimension-tags">{evalDimensions(item).map(value => <span key={value}>{value}</span>)}</div></div>
           </div>
-          {last && <div className="layer-scores">{Object.entries(last.layerScores).map(([key, value]) => <span className={value >= 80 ? "pass" : "fail"} key={key}><b>{layerLabels[key]}</b>{value}</span>)}</div>}
+          {last && <div className="layer-scores">{Object.entries(last.layerScores || { planner: 0, skills: 0, tools: 0, response: 0, risk: 0, performance: 0 }).map(([key, value]) => <span className={value >= 80 ? "pass" : "fail"} key={key}><b>{layerLabels[key] || key}</b>{value}</span>)}</div>}
           {isOpen && <div className="eval-editor"><div className="field full"><label>客户输入 / 场景</label><textarea value={item.input} onChange={event => updateCase(index, { input: event.target.value })}/></div><div className="eval-fields">
             <div className="field"><label>标签</label><input value={item.tags.join(",")} onChange={event => updateCase(index, { tags: split(event.target.value) })}/></div><div className="field"><label>最大延迟 ms</label><input type="number" value={item.assertions.maxLatencyMs} onChange={event => updateAssertion(index, { maxLatencyMs: Number(event.target.value) })}/></div>
             <div className="field"><label>期望回复关键点</label><textarea value={item.expectedKeywords.join(",")} onChange={event => updateCase(index, { expectedKeywords: split(event.target.value) })}/></div><div className="field"><label>期望能力</label><textarea value={item.assertions.expectedCapabilities.join(",")} onChange={event => updateAssertion(index, { expectedCapabilities: split(event.target.value) })}/></div>

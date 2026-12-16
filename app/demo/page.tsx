@@ -5,10 +5,10 @@ import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 type Message = { id: string; role: "user" | "assistant"; content: string };
 
 const initialMessages: Message[] = [
-  { id: "welcome-user-1", role: "user", content: "我买的沙发到哪了?" },
-  { id: "welcome-ai-1", role: "assistant", content: "您的订单 86731 已到本地仓,预计明天送达~" },
-  { id: "welcome-user-2", role: "user", content: "怎么退货?" },
-  { id: "welcome-ai-2", role: "assistant", content: "支持 7 天无理由,我帮您发起~" }
+  { id: "welcome-user-1", role: "user", content: "我买的夏日零食分享装到哪了?" },
+  { id: "welcome-ai-1", role: "assistant", content: "您的订单 86731 已到本地仓，预计明天送达~" },
+  { id: "welcome-user-2", role: "user", content: "零食怎么退货?" },
+  { id: "welcome-ai-2", role: "assistant", content: "未拆封食品支持 7 天无理由，我帮您发起~" }
 ];
 
 const quickQuestions = ["查一下订单 86731 的物流", "零食怎么申请退货？", "食品拆封后还能退吗？"];

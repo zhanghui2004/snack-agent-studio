@@ -155,12 +155,12 @@ export async function saveSkills(skills: Skill[]) {
   for (const skill of normalizedSkills) {
     validateSkillDefinition(skill);
     const directory = path.join(skillsDir, skill.id);
+    await fs.mkdir(path.join(directory, "agents"), { recursive: true });
     await fs.writeFile(path.join(directory, "SKILL.md"), skillMarkdown(skill), "utf8");
     const agentPath = path.join(directory, "agents", "openai.yaml");
     const agentYaml = await fs.readFile(agentPath, "utf8").catch(() => "interface:\n");
     const displayLine = `  display_name: ${JSON.stringify(skill.name)}`;
     const nextAgentYaml = /^\s*display_name:.*$/m.test(agentYaml) ? agentYaml.replace(/^\s*display_name:.*$/m, displayLine) : agentYaml.replace(/^interface:\s*$/m, `interface:\n${displayLine}`);
-    await fs.mkdir(path.dirname(agentPath), { recursive: true });
     await fs.writeFile(agentPath, nextAgentYaml, "utf8");
   }
   const tmp = path.join(dataDir, "skills.json.tmp");
